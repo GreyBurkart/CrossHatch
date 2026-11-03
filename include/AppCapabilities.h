@@ -57,3 +57,12 @@
 #error "CROSSINK_APP_CAP_BLE_REMOTE is only supported on the X4 Pro firmware profile"
 #endif
 #endif
+
+// A separate capability keeps Companion independent of the optional BLE remote.
+#ifndef CROSSINK_APP_CAP_COMPANION
+#if (defined(FREEINK_DEVICE_X4PRO) && FREEINK_DEVICE_X4PRO) || defined(SIMULATOR_DEVICE_X4_PRO)
+#define CROSSINK_APP_CAP_COMPANION 1
+#else
+#define CROSSINK_APP_CAP_COMPANION 0
+#endif
+#endif

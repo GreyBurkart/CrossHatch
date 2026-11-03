@@ -2,7 +2,7 @@
 
 ### Added
 
-- TheList synced note: send Apple Notes Markdown to `/CrossHatch/Notes/TheList.md` through HTTP File Transfer, replace the previous copy, and open it offline from Home with the existing checklist and full-text views.
+- X4 Pro Companion Satellite: text-only 2×3, 4×3, 4×4, or 4×5 touch grids, configurable host/port and column origin, page navigation, paired press/release, and reconnect without replay. BLE Remote and reader/upload features remain available. See [docs/companion-satellite.md](docs/companion-satellite.md).
 
 - Bluetooth Remote (Xteink X4 Pro only): use the reader as a BLE keyboard and media remote for a Mac, iPad, iPhone, or Windows PC. Physical buttons and six large touch targets send one key or media action each, with Presentation, Media, Navigation, and Custom profiles. Pairing shows a six-digit code on the reader and requires the host to enter it; up to four hosts can stay paired. An optional setting keeps the reader awake while a host is connected. See [docs/ble-remote.md](docs/ble-remote.md).
 
@@ -21,11 +21,17 @@
 ### Fixed
 
 - HTTP upload requests without a file no longer report the previous upload's success.
-- Home button navigation counts every visible menu entry, including TheList and pinned books.
+- Home button navigation counts every visible menu entry, including Companion and pinned books.
 
 - Reader short-press power shortcuts now execute their configured action instead of the long-press action.
 
+### Removed
+
+- TheList-specific Home shortcut, fixed-path recovery, and replacement-upload integration. Existing notes remain available through Browse Files/Checklists; generic uploads now reject existing filenames at every destination. No note files are deleted.
+
 ### Changed
+
+- Companion now uses a Layout Grid Home icon, distinct from File Transfer.
 
 - Completed checklist items show a filled checkbox and a Done label for clearer feedback.
 - Updated the default boot and sleep screens with the CrossHatch name and a crosshatched-book ink-drop logo.

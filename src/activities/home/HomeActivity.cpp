@@ -41,6 +41,7 @@
 #include "RecentBooksStore.h"
 #include "SavedItemsHomeActivity.h"
 #include "activities/RemoteActivity.h"
+#include "activities/network/CompanionActivity.h"
 #include "components/UITheme.h"
 #include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
@@ -51,7 +52,7 @@ namespace {
 constexpr uint32_t CAROUSEL_CACHE_MAGIC = 0x43434152;  // "CCAR"
 // Cached frames include all Home visuals, including the menu icons. Bump this
 // whenever their rendering changes so stale snapshots are rebuilt after OTA.
-constexpr uint16_t CAROUSEL_CACHE_VERSION = 7;
+constexpr uint16_t CAROUSEL_CACHE_VERSION = 8;
 constexpr char CAROUSEL_CACHE_PATH[] = "/.crosspoint/home_carousel_cache.bin";
 constexpr char CAROUSEL_CACHE_TMP_PATH[] = "/.crosspoint/home_carousel_cache.tmp";
 constexpr uint32_t CAROUSEL_FRAME_MIN_FREE_AFTER_ALLOC = 64U * 1024U;
@@ -62,7 +63,6 @@ constexpr int HOME_BOOK_SWAP_RECENT_COUNT = 2;
 enum class HomeMenuAction {
   BrowseFiles,
   Checklists,
-  SyncedNote,
   ContinueReading,
   PinnedBook,
   RecentBooks,
@@ -70,6 +70,9 @@ enum class HomeMenuAction {
   ReadingStats,
   Bookmarks,
   FileTransfer,
+#if CROSSINK_APP_CAP_COMPANION
+  Companion,
+#endif
 #if CROSSINK_APP_CAP_BLE_REMOTE
   BluetoothRemote,
 #endif
@@ -308,7 +311,6 @@ void appendHomeMenuItems(HomeMenuEntries& items, bool hasOpdsServers, bool hasRe
                          bool hasClippings) {
   items.push({tr(STR_BROWSE_FILES), Folder, HomeMenuAction::BrowseFiles});
   items.push({tr(STR_CHECKLISTS), ChecklistIcon, HomeMenuAction::Checklists});
-  items.push({tr(STR_SYNCED_NOTE_TITLE), ChecklistIcon, HomeMenuAction::SyncedNote});
   items.push({tr(STR_MENU_RECENT_BOOKS), Recent, HomeMenuAction::RecentBooks});
 
   if (hasOpdsServers) {
@@ -324,6 +326,9 @@ void appendHomeMenuItems(HomeMenuEntries& items, bool hasOpdsServers, bool hasRe
   items.push({tr(STR_FILE_TRANSFER), Transfer, HomeMenuAction::FileTransfer});
 #if CROSSINK_APP_CAP_BLE_REMOTE
   items.push({tr(STR_BLE_REMOTE), BluetoothIcon, HomeMenuAction::BluetoothRemote});
+#endif
+#if CROSSINK_APP_CAP_COMPANION
+  items.push({tr(STR_COMPANION), CompanionIcon, HomeMenuAction::Companion});
 #endif
   items.push({tr(STR_SETTINGS_TITLE), Settings, HomeMenuAction::Settings});
 }
@@ -341,7 +346,6 @@ HomeMenuEntries buildMinimalMenuItems(bool hasOpdsServers, bool hasReadingStats,
     items.push({pinnedBookLabel, Book, HomeMenuAction::PinnedBook});
   }
   items.push({tr(STR_CHECKLISTS), ChecklistIcon, HomeMenuAction::Checklists});
-  items.push({tr(STR_SYNCED_NOTE_TITLE), ChecklistIcon, HomeMenuAction::SyncedNote});
   items.push({tr(STR_MENU_RECENT_BOOKS), Recent, HomeMenuAction::RecentBooks});
 
   if (hasOpdsServers) {
@@ -357,6 +361,9 @@ HomeMenuEntries buildMinimalMenuItems(bool hasOpdsServers, bool hasReadingStats,
   items.push({tr(STR_FILE_TRANSFER), Transfer, HomeMenuAction::FileTransfer});
 #if CROSSINK_APP_CAP_BLE_REMOTE
   items.push({tr(STR_BLE_REMOTE), BluetoothIcon, HomeMenuAction::BluetoothRemote});
+#endif
+#if CROSSINK_APP_CAP_COMPANION
+  items.push({tr(STR_COMPANION), CompanionIcon, HomeMenuAction::Companion});
 #endif
   return items;
 }
@@ -1729,9 +1736,11 @@ void HomeActivity::loop() {
           case HomeMenuAction::Checklists:
             activityManager.goToChecklists();
             break;
-          case HomeMenuAction::SyncedNote:
-            activityManager.goToSyncedNote();
+#if CROSSINK_APP_CAP_COMPANION
+          case HomeMenuAction::Companion:
+            onCompanionOpen();
             break;
+#endif
 #if CROSSINK_APP_CAP_BLE_REMOTE
           case HomeMenuAction::BluetoothRemote:
             onBluetoothRemoteOpen();
@@ -1985,9 +1994,11 @@ void HomeActivity::loop() {
       case HomeMenuAction::Checklists:
         activityManager.goToChecklists();
         break;
-      case HomeMenuAction::SyncedNote:
-        activityManager.goToSyncedNote();
+#if CROSSINK_APP_CAP_COMPANION
+      case HomeMenuAction::Companion:
+        onCompanionOpen();
         break;
+#endif
 #if CROSSINK_APP_CAP_BLE_REMOTE
       case HomeMenuAction::BluetoothRemote:
         onBluetoothRemoteOpen();
@@ -2635,3 +2646,15 @@ void HomeActivity::onSavedItemsOpen() {
   startActivityForResult(std::make_unique<SavedItemsHomeActivity>(renderer, mappedInput),
                          [this](const ActivityResult&) { requestUpdate(); });
 }
+
+#if CROSSINK_APP_CAP_COMPANION
+void HomeActivity::onCompanionOpen() {
+  // ~10 KiB including bounded protocol buffers. Allocate only while this foreground screen exists.
+  auto activity = makeUniqueNoThrow<CompanionActivity>(renderer, mappedInput);
+  if (!activity) {
+    LOG_ERR("HOME", "Companion activity allocation failed");
+    return;
+  }
+  startActivityForResult(std::move(activity), [](const ActivityResult&) {});
+}
+#endif

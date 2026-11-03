@@ -486,6 +486,13 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   doc["tiltPageTurnDirectionSchema"] = TILT_DIRECTION_SCHEMA_CURRENT;
   doc["clockDateHasBeenSynced"] = clockDateHasBeenSynced;
   doc["screenInverted"] = screenInverted;
+#if CROSSINK_APP_CAP_COMPANION
+  doc["companionHost"] = companionHost;
+  doc["companionPort"] = companionPort;
+  doc["companionColumns"] = companionColumns;
+  doc["companionRows"] = companionRows;
+  doc["companionIncludeZero"] = companionIncludeZero;
+#endif
 #if CROSSINK_APP_CAP_BLE_REMOTE
   doc["bleRemoteProfile"] = bleRemoteProfile;
   JsonArray bleRemoteSlotsJson = doc["bleRemoteCustomSlots"].to<JsonArray>();
@@ -741,6 +748,17 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
       }
     }
   }
+#if CROSSINK_APP_CAP_COMPANION
+  snprintf(companionHost, sizeof(companionHost), "%s", doc["companionHost"] | "");
+  const int savedCompanionPort = doc["companionPort"] | 16622;
+  companionPort = savedCompanionPort > 0 && savedCompanionPort <= 65535 ? savedCompanionPort : 16622;
+  companionColumns = (doc["companionColumns"] | 2) == 4 ? 4 : 2;
+  const int savedCompanionRows = doc["companionRows"] | 3;
+  companionRows = companionColumns == 4 && (savedCompanionRows == 4 || savedCompanionRows == 5)
+                      ? savedCompanionRows
+                      : 3;
+  companionIncludeZero = doc["companionIncludeZero"] | false;
+#endif
 #if CROSSINK_APP_CAP_BLE_REMOTE
   // Reject anything outside the v1 whitelist rather than clamping it, so a
   // hand-edited or downgraded settings file cannot smuggle an unmapped id into

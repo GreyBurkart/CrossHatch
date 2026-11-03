@@ -1,0 +1,10 @@
+add_executable(CompanionSessionTest SessionTest.cpp ${REPO_ROOT}/src/companion/SatelliteSession.cpp)
+target_include_directories(CompanionSessionTest PRIVATE ${REPO_ROOT}/src)
+target_link_libraries(CompanionSessionTest PRIVATE crosspoint_test_common)
+add_test(NAME CompanionSessionTest COMMAND CompanionSessionTest)
+
+if(UNIX)
+  add_executable(CompanionProbe Probe.cpp ${REPO_ROOT}/src/companion/SatelliteSession.cpp)
+  target_include_directories(CompanionProbe PRIVATE ${REPO_ROOT}/src)
+  target_link_libraries(CompanionProbe PRIVATE crosspoint_test_common)
+endif()

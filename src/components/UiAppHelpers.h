@@ -12,6 +12,7 @@
 #include "components/UITheme.h"
 #include "components/UIThemeTokens.h"
 #include "components/icons/checklistIcons.h"
+#include "components/icons/companionIcons.h"
 #include "components/icons/listIcons.h"
 
 // Shared glue for activities hosting a FreeInkApp: the font-bound render
@@ -88,6 +89,8 @@ inline void applySharedUiTheme(freeink::ui::FreeInkApp<MaxInteractions, MaxHandl
 inline freeink::ui::BitmapRef listIconFor(const UIIcon icon, const int size = 24) {
   if (size >= 32) {
     switch (icon) {
+      case UIIcon::CompanionIcon:
+        return freeink::ui::bitmapFromIcon(icon_companion_grid_32);
       case UIIcon::ChecklistIcon:
         return freeink::ui::bitmapFromIcon(icon_checklist_checked_32);
       case UIIcon::Folder:
@@ -118,6 +121,8 @@ inline freeink::ui::BitmapRef listIconFor(const UIIcon icon, const int size = 24
     }
   }
   switch (icon) {
+    case UIIcon::CompanionIcon:
+      return freeink::ui::bitmapFromIcon(icon_companion_grid_24);
     case UIIcon::ChecklistIcon:
       return freeink::ui::bitmapFromIcon(icon_checklist_checked_24);
     case UIIcon::Folder:

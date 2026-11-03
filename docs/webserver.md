@@ -86,6 +86,10 @@ uptime, and free heap.
 
 ### File Manager
 
+For a local HTTP upload regression against temporary simulator storage, build
+`x4-pro-simulator` and run `python3 scripts/run_simulator_upload_test.py`.
+The test uses loopback ports and never accesses the reader's SD card.
+
 The File Manager page can:
 
 - Browse SD-card folders
@@ -97,8 +101,7 @@ The File Manager page can:
 - Move files into existing folders
 - Delete one or more selected files or empty folders
 
-Uploads reject existing filenames. The fixed [TheList synced note](synced-note.md)
-is the HTTP-only replacement exception. When EPUB files are uploaded, moved,
+Uploads reject existing filenames for every destination. When EPUB files are uploaded, moved,
 renamed, or deleted through the web server, the matching book cache is cleared
 so stale metadata is not reused.
 

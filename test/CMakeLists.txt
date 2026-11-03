@@ -94,3 +94,5 @@ add_subdirectory(markdown_checklist)
 add_subdirectory(markdown_parser)
 add_subdirectory(markdown_layout)
 add_subdirectory(ble_remote)
+
+add_subdirectory(companion)

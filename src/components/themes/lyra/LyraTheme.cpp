@@ -61,6 +61,7 @@ constexpr int buttonMenuMaxVisibleItems = 7;
 }  // namespace
 
 const freeink::Icon* LyraTheme::iconForName(UIIcon icon, uint32_t size) {
+  if (icon == UIIcon::CompanionIcon) return size == 24 ? &icon_companion_grid_24 : &icon_companion_grid_32;
   if (icon == UIIcon::ChecklistIcon) return size == 24 ? &icon_checklist_checked_24 : &icon_checklist_checked_32;
   if (size == 24) {
     switch (icon) {

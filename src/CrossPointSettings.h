@@ -636,6 +636,13 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t quickResumeSleepScreen = QUICK_RESUME_NEVER;
   uint8_t trackReadingStats = 0;
   uint8_t recycleBinEnabled = 1;
+#if CROSSINK_APP_CAP_COMPANION
+  char companionHost[96] = {};
+  uint16_t companionPort = 16622;
+  uint8_t companionColumns = 2;
+  uint8_t companionRows = 3;
+  bool companionIncludeZero = false;
+#endif
 #if CROSSINK_APP_CAP_BLE_REMOTE
   // Bluetooth Remote (X4 Pro only). Profile index follows ble_remote::Profile;
   // bleRemoteCustomSlots holds one ble_remote::Action id per slot and is only

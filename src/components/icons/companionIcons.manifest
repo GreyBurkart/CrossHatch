@@ -1,0 +1,2 @@
+# Regenerate: python3 scripts/generate_icons.py --library lucide --manifest src/components/icons/companionIcons.manifest --sizes 24,32 --out src/components/icons/companionIcons.h
+companion-grid = layout-grid

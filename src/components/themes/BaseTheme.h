@@ -146,7 +146,8 @@ enum UIIcon {
   Wifi,
   Hotspot,
   Chart,
-  BluetoothIcon
+  BluetoothIcon,
+  CompanionIcon
 };
 
 // Default theme implementation (Classic Theme)
