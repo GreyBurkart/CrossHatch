@@ -334,7 +334,11 @@ inline SettingInfo buildSleepScreenSetting() {
   SettingInfo s = SettingInfo::Enum(StrId::STR_SLEEP_SCREEN, &CrossPointSettings::sleepScreen,
                                     {StrId::STR_NONE_OPT, StrId::STR_DARK, StrId::STR_LIGHT, StrId::STR_CUSTOM,
                                      StrId::STR_COVER, StrId::STR_COVER_CUSTOM, StrId::STR_PAGE_OVERLAY,
-                                     StrId::STR_THEME_MINIMAL, StrId::STR_THEME_DASHBOARD, StrId::STR_QUICK_RESUME},
+                                     StrId::STR_THEME_MINIMAL, StrId::STR_THEME_DASHBOARD, StrId::STR_QUICK_RESUME,
+#if CROSSINK_APP_CAP_LARAPAPER
+                                     StrId::STR_LARAPAPER,
+#endif
+                                    },
                                     "sleepScreen", StrId::STR_CAT_DISPLAY);
   s.withEnumRawValues({
       static_cast<uint8_t>(CrossPointSettings::BLANK),
@@ -347,6 +351,9 @@ inline SettingInfo buildSleepScreenSetting() {
       static_cast<uint8_t>(CrossPointSettings::MINIMAL_SLEEP),
       static_cast<uint8_t>(CrossPointSettings::DASHBOARD_SLEEP),
       static_cast<uint8_t>(CrossPointSettings::QUICK_RESUME),
+#if CROSSINK_APP_CAP_LARAPAPER
+      static_cast<uint8_t>(CrossPointSettings::LARAPAPER_SLEEP),
+#endif
   });
   return s;
 }

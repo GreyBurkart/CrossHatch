@@ -38,6 +38,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     QUICK_RESUME = 9,
     MINIMAL_STATS_SLEEP = 10,
     DASHBOARD_SLEEP = 11,
+#if CROSSINK_APP_CAP_LARAPAPER
+    LARAPAPER_SLEEP = 12,
+#endif
     SLEEP_SCREEN_MODE_COUNT
   };
   enum SLEEP_SCREEN_COVER_MODE { FIT = 0, CROP = 1, SLEEP_SCREEN_COVER_MODE_COUNT };
@@ -636,6 +639,10 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t quickResumeSleepScreen = QUICK_RESUME_NEVER;
   uint8_t trackReadingStats = 0;
   uint8_t recycleBinEnabled = 1;
+#if CROSSINK_APP_CAP_LARAPAPER
+  char laraPaperUrl[192] = {};
+  char laraPaperToken[128] = {};
+#endif
 #if CROSSINK_APP_CAP_COMPANION
   char companionHost[96] = {};
   uint16_t companionPort = 16622;

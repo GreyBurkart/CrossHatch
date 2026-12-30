@@ -63,6 +63,9 @@ constexpr uint8_t SLEEP_SCREEN_STORAGE_ORDER[] = {
     static_cast<uint8_t>(CrossPointSettings::QUICK_RESUME),
     static_cast<uint8_t>(CrossPointSettings::MINIMAL_STATS_SLEEP),
     static_cast<uint8_t>(CrossPointSettings::DASHBOARD_SLEEP),
+#if CROSSINK_APP_CAP_LARAPAPER
+    static_cast<uint8_t>(CrossPointSettings::LARAPAPER_SLEEP),
+#endif
 };
 constexpr uint8_t SLEEP_SCREEN_STORAGE_ORDER_COUNT =
     sizeof(SLEEP_SCREEN_STORAGE_ORDER) / sizeof(SLEEP_SCREEN_STORAGE_ORDER[0]);
@@ -486,6 +489,10 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   doc["tiltPageTurnDirectionSchema"] = TILT_DIRECTION_SCHEMA_CURRENT;
   doc["clockDateHasBeenSynced"] = clockDateHasBeenSynced;
   doc["screenInverted"] = screenInverted;
+#if CROSSINK_APP_CAP_LARAPAPER
+  doc["laraPaperUrl"] = laraPaperUrl;
+  doc["laraPaperToken_obf"] = obfuscation::obfuscateToBase64(laraPaperToken);
+#endif
 #if CROSSINK_APP_CAP_COMPANION
   doc["companionHost"] = companionHost;
   doc["companionPort"] = companionPort;
@@ -748,6 +755,13 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
       }
     }
   }
+#if CROSSINK_APP_CAP_LARAPAPER
+  const char* url = doc["laraPaperUrl"] | "";
+  snprintf(laraPaperUrl, sizeof(laraPaperUrl), "%s", strlen(url) < sizeof(laraPaperUrl) ? url : "");
+  const auto token =
+      obfuscation::deobfuscateFromBase64(doc["laraPaperToken_obf"] | "", sizeof(laraPaperToken) - 1, nullptr);
+  snprintf(laraPaperToken, sizeof(laraPaperToken), "%s", token.c_str());
+#endif
 #if CROSSINK_APP_CAP_COMPANION
   snprintf(companionHost, sizeof(companionHost), "%s", doc["companionHost"] | "");
   const int savedCompanionPort = doc["companionPort"] | 16622;
@@ -1110,6 +1124,9 @@ bool CrossPointSettings::verifySleepScreenMigrationContract() {
          sleepScreenModeToStorage(MINIMAL_STATS_SLEEP) == minimalStatsStorageValue &&
          sleepScreenStorageToMode(dashboardSleepStorageValue) == DASHBOARD_SLEEP &&
          sleepScreenModeToStorage(DASHBOARD_SLEEP) == dashboardSleepStorageValue &&
+#if CROSSINK_APP_CAP_LARAPAPER
+         sleepScreenStorageToMode(12) == LARAPAPER_SLEEP && sleepScreenModeToStorage(LARAPAPER_SLEEP) == 12 &&
+#endif
          sleepScreenStorageToMode(UINT8_MAX) == DARK;
 }
 #endif

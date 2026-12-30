@@ -38,6 +38,7 @@
 #include "fontIds.h"
 #include "images/Logo120.h"
 #include "images/MoonIcon.h"
+#include "larapaper/Dashboard.h"
 
 namespace {
 
@@ -557,6 +558,11 @@ void SleepActivity::onEnter() {
       return renderMinimalSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::MINIMAL_STATS_SLEEP):
       return renderMinimalSleepScreen();
+#if CROSSINK_APP_CAP_LARAPAPER
+    case CrossPointSettings::LARAPAPER_SLEEP:
+      if (!larapaper::drawCached(renderer)) return renderDefaultSleepScreen();
+      return renderer.displayBuffer(HalDisplay::HALF_REFRESH, TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
+#endif
     case (CrossPointSettings::SLEEP_SCREEN_MODE::DASHBOARD_SLEEP):
       return renderDashboardSleepScreen();
     default:

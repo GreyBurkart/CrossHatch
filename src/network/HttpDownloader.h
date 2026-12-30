@@ -3,6 +3,7 @@
 #include <Stream.h>
 
 #include <functional>
+#include <span>
 #include <string>
 #include <utility>
 
@@ -31,6 +32,11 @@ class HttpDownloader {
     WOLFSSL,
   };
 
+  struct RequestHeader {
+    const char* name;
+    const char* value;
+  };
+
   struct DownloadOptions {
     explicit DownloadOptions(bool preservePartial = false, bool resumePartial = false,
                              CancelCallback shouldCancel = nullptr, size_t bufferSize = 0,
@@ -46,6 +52,8 @@ class HttpDownloader {
     CancelCallback shouldCancel;
     size_t bufferSize;
     Transport transport;
+    // Borrowed for this call. Custom headers can carry secrets, so disable redirects when supplied.
+    std::span<const RequestHeader> headers;
   };
 
   /**

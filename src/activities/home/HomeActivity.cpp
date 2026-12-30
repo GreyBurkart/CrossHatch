@@ -42,6 +42,7 @@
 #include "SavedItemsHomeActivity.h"
 #include "activities/RemoteActivity.h"
 #include "activities/network/CompanionActivity.h"
+#include "activities/network/LaraPaperActivity.h"
 #include "components/UITheme.h"
 #include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
@@ -70,6 +71,9 @@ enum class HomeMenuAction {
   ReadingStats,
   Bookmarks,
   FileTransfer,
+#if CROSSINK_APP_CAP_LARAPAPER
+  LaraPaper,
+#endif
 #if CROSSINK_APP_CAP_COMPANION
   Companion,
 #endif
@@ -86,8 +90,8 @@ struct HomeMenuEntry {
 };
 
 struct HomeMenuEntries {
-  // Continue Reading + Pinned Book + the ten entries appendHomeMenuItems can add.
-  static constexpr int kCapacity = 12;
+  // One slot per possible action, including Continue Reading and Pinned Book.
+  static constexpr int kCapacity = static_cast<int>(HomeMenuAction::Settings) + 1;
   std::array<HomeMenuEntry, kCapacity> entries{};
   int count = 0;
 
@@ -330,6 +334,9 @@ void appendHomeMenuItems(HomeMenuEntries& items, bool hasOpdsServers, bool hasRe
 #if CROSSINK_APP_CAP_COMPANION
   items.push({tr(STR_COMPANION), CompanionIcon, HomeMenuAction::Companion});
 #endif
+#if CROSSINK_APP_CAP_LARAPAPER
+  items.push({tr(STR_LARAPAPER), UIIcon::Image, HomeMenuAction::LaraPaper});
+#endif
   items.push({tr(STR_SETTINGS_TITLE), Settings, HomeMenuAction::Settings});
 }
 
@@ -364,6 +371,9 @@ HomeMenuEntries buildMinimalMenuItems(bool hasOpdsServers, bool hasReadingStats,
 #endif
 #if CROSSINK_APP_CAP_COMPANION
   items.push({tr(STR_COMPANION), CompanionIcon, HomeMenuAction::Companion});
+#endif
+#if CROSSINK_APP_CAP_LARAPAPER
+  items.push({tr(STR_LARAPAPER), UIIcon::Image, HomeMenuAction::LaraPaper});
 #endif
   return items;
 }
@@ -1736,6 +1746,11 @@ void HomeActivity::loop() {
           case HomeMenuAction::Checklists:
             activityManager.goToChecklists();
             break;
+#if CROSSINK_APP_CAP_LARAPAPER
+          case HomeMenuAction::LaraPaper:
+            onLaraPaperOpen();
+            break;
+#endif
 #if CROSSINK_APP_CAP_COMPANION
           case HomeMenuAction::Companion:
             onCompanionOpen();
@@ -1994,6 +2009,11 @@ void HomeActivity::loop() {
       case HomeMenuAction::Checklists:
         activityManager.goToChecklists();
         break;
+#if CROSSINK_APP_CAP_LARAPAPER
+      case HomeMenuAction::LaraPaper:
+        onLaraPaperOpen();
+        break;
+#endif
 #if CROSSINK_APP_CAP_COMPANION
       case HomeMenuAction::Companion:
         onCompanionOpen();
@@ -2646,6 +2666,17 @@ void HomeActivity::onSavedItemsOpen() {
   startActivityForResult(std::make_unique<SavedItemsHomeActivity>(renderer, mappedInput),
                          [this](const ActivityResult&) { requestUpdate(); });
 }
+
+#if CROSSINK_APP_CAP_LARAPAPER
+void HomeActivity::onLaraPaperOpen() {
+  auto activity = makeUniqueNoThrow<LaraPaperActivity>(renderer, mappedInput);
+  if (!activity) {
+    LOG_ERR("HOME", "LaraPaper activity allocation failed");
+    return;
+  }
+  startActivityForResult(std::move(activity), [](const ActivityResult&) {});
+}
+#endif
 
 #if CROSSINK_APP_CAP_COMPANION
 void HomeActivity::onCompanionOpen() {

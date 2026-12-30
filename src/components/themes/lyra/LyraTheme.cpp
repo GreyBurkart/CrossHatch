@@ -57,7 +57,24 @@ int mainMenuIconYOffset(const UIIcon icon) {
   }
 }
 
-constexpr int buttonMenuMaxVisibleItems = 7;
+struct ButtonMenuLayout {
+  int pageItems;
+  int rowHeight;
+};
+
+ButtonMenuLayout buttonMenuLayout(Rect rect, int count, const ThemeMetrics& metrics) {
+  // Keep Settings and the X4 Pro network tools reachable together by touch.
+  constexpr int normalRows = 7;
+#if CROSSINK_APP_CAP_LARAPAPER
+  if (count > normalRows) {
+    constexpr int minRowHeight = mainMenuIconSize + 6;
+    const int available = rect.height + metrics.menuSpacing;
+    const int rows = std::min(count, available / (minRowHeight + metrics.menuSpacing));
+    if (rows > normalRows) return {rows, std::min(metrics.menuRowHeight, available / rows - metrics.menuSpacing)};
+  }
+#endif
+  return {normalRows, metrics.menuRowHeight};
+}
 }  // namespace
 
 const freeink::Icon* LyraTheme::iconForName(UIIcon icon, uint32_t size) {
@@ -82,6 +99,8 @@ const freeink::Icon* LyraTheme::iconForName(UIIcon icon, uint32_t size) {
     switch (icon) {
       case UIIcon::Chart:
         return &icon_reading_stats_32;
+      case UIIcon::Image:
+        return &icon_image_32;
       case UIIcon::Folder:
         return &icon_folder_32;
       case UIIcon::Book:
@@ -628,13 +647,11 @@ void LyraTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount
                                const std::function<UIIcon(int index)>& rowIcon) const {
   const auto& menuMetrics = UITheme::getInstance().getMetrics();
 
-  constexpr int maxVisibleItems = buttonMenuMaxVisibleItems;
-  const int pageItems = maxVisibleItems;
+  const auto [pageItems, rowHeight] = buttonMenuLayout(rect, buttonCount, menuMetrics);
   const int totalPages = (buttonCount + pageItems - 1) / pageItems;
 
   if (totalPages > 1) {
-    const int scrollAreaHeight =
-        maxVisibleItems * (menuMetrics.menuRowHeight + menuMetrics.menuSpacing) - menuMetrics.menuSpacing;
+    const int scrollAreaHeight = pageItems * (rowHeight + menuMetrics.menuSpacing) - menuMetrics.menuSpacing;
     const int scrollBarHeight = (scrollAreaHeight * pageItems) / buttonCount;
     const int currentPage = selectedIndex / pageItems;
     const int scrollBarY = rect.y + ((scrollAreaHeight - scrollBarHeight) * currentPage) / (totalPages - 1);
@@ -653,8 +670,8 @@ void LyraTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount
       tileWidth -= (LyraMetrics::values.scrollBarWidth + LyraMetrics::values.scrollBarRightOffset);
     }
     Rect tileRect = Rect{rect.x + menuMetrics.contentSidePadding,
-                         rect.y + displayIndex * (menuMetrics.menuRowHeight + menuMetrics.menuSpacing), tileWidth,
-                         menuMetrics.menuRowHeight};
+                         rect.y + displayIndex * (rowHeight + menuMetrics.menuSpacing), tileWidth,
+                         rowHeight};
     TouchRegistry::getInstance().add(
         buttonMenuTouchTarget(tileRect, rect, i == buttonCount - 1, menuMetrics.menuSpacing), i, TouchRegistry::Item);
 
@@ -668,7 +685,7 @@ void LyraTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount
     if (!label) label = "";
     int textX = tileRect.x + 16;
     const int lineHeight = renderer.getLineHeight(UI_12_FONT_ID);
-    const int textY = tileRect.y + (menuMetrics.menuRowHeight - lineHeight) / 2;
+    const int textY = tileRect.y + (rowHeight - lineHeight) / 2;
 
     if (rowIcon != nullptr) {
       UIIcon icon = rowIcon(i);
@@ -702,8 +719,8 @@ void LyraTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount
 
 bool LyraTheme::buttonMenuFits(const GfxRenderer& renderer, const Rect rect, const int buttonCount) const {
   (void)renderer;
-  // drawButtonMenu pages every buttonMenuMaxVisibleItems rows but does not bound them to rect, so check both.
   const auto& metrics = UITheme::getInstance().getMetrics();
-  const int menuHeight = buttonCount * (metrics.menuRowHeight + metrics.menuSpacing) - metrics.menuSpacing;
-  return buttonCount <= buttonMenuMaxVisibleItems && menuHeight <= rect.height;
+  const auto [pageItems, rowHeight] = buttonMenuLayout(rect, buttonCount, metrics);
+  const int menuHeight = buttonCount * (rowHeight + metrics.menuSpacing) - metrics.menuSpacing;
+  return buttonCount <= pageItems && menuHeight <= rect.height;
 }
