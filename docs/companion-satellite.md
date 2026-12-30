@@ -1,11 +1,11 @@
 # Companion Satellite (X4 Pro)
 
-Home → Companion opens a foreground, text-only Companion surface. Choose **2 columns × 3 rows** (six controls), **4 × 3** (twelve), **4 × 4** (sixteen), or **4 × 5** (twenty). Tap Layout to cycle through these choices. It does not replace the BLE remote, book reader, or upload server.
+Home → Tools → Companion opens a foreground, text-only Companion surface. Choose **2 columns × 3 rows** (six controls), **4 × 3** (twelve), **4 × 4** (sixteen), or **4 × 5** (twenty). Tap Layout to cycle through these choices. It does not replace the BLE remote, book reader, or upload server.
 
 ## Setup
 
 1. In Companion, enable the Satellite TCP listener (normally port **16622**).
-2. On the reader, open **Home → Companion**. Enter the Companion host's IPv4 address or hostname and Satellite port. Choose the layout and first column, then **Connect**. The normal saved Wi-Fi selection flow connects the reader.
+2. On the reader, open **Home → Tools → Companion**. Enter the Companion host's IPv4 address or hostname and Satellite port. Choose the layout and first column, then **Connect**. The normal saved Wi-Fi selection flow connects the reader.
 3. In Companion's Surfaces settings, locate **CrossHatch**. Enable its **Page buttons** checkbox to allow the reader's previous/next controls. Companion defaults that permission to off, and acknowledges page requests even when it ignores them.
 4. Select the starting page in Companion's surface/group settings. The reader observes page numbers from button feedback. It does not need a remote-control TCP listener, HTTP API, API key, or bitmap rendering.
 

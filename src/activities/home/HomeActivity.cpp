@@ -40,9 +40,7 @@
 #include "RecentBookProgress.h"
 #include "RecentBooksStore.h"
 #include "SavedItemsHomeActivity.h"
-#include "activities/RemoteActivity.h"
-#include "activities/network/CompanionActivity.h"
-#include "activities/network/LaraPaperActivity.h"
+#include "ToolsActivity.h"
 #include "components/UITheme.h"
 #include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
@@ -53,7 +51,7 @@ namespace {
 constexpr uint32_t CAROUSEL_CACHE_MAGIC = 0x43434152;  // "CCAR"
 // Cached frames include all Home visuals, including the menu icons. Bump this
 // whenever their rendering changes so stale snapshots are rebuilt after OTA.
-constexpr uint16_t CAROUSEL_CACHE_VERSION = 8;
+constexpr uint16_t CAROUSEL_CACHE_VERSION = 9;
 constexpr char CAROUSEL_CACHE_PATH[] = "/.crosspoint/home_carousel_cache.bin";
 constexpr char CAROUSEL_CACHE_TMP_PATH[] = "/.crosspoint/home_carousel_cache.tmp";
 constexpr uint32_t CAROUSEL_FRAME_MIN_FREE_AFTER_ALLOC = 64U * 1024U;
@@ -63,7 +61,11 @@ constexpr int HOME_BOOK_SWAP_RECENT_COUNT = 2;
 
 enum class HomeMenuAction {
   BrowseFiles,
+#if CROSSINK_APP_CAP_SITE_SURVEY
+  Tools,
+#else
   Checklists,
+#endif
   ContinueReading,
   PinnedBook,
   RecentBooks,
@@ -71,15 +73,6 @@ enum class HomeMenuAction {
   ReadingStats,
   Bookmarks,
   FileTransfer,
-#if CROSSINK_APP_CAP_LARAPAPER
-  LaraPaper,
-#endif
-#if CROSSINK_APP_CAP_COMPANION
-  Companion,
-#endif
-#if CROSSINK_APP_CAP_BLE_REMOTE
-  BluetoothRemote,
-#endif
   Settings,
 };
 
@@ -314,7 +307,11 @@ const char* savedItemsLabel(bool hasBookmarks, bool hasClippings) {
 void appendHomeMenuItems(HomeMenuEntries& items, bool hasOpdsServers, bool hasReadingStats, bool hasBookmarks,
                          bool hasClippings) {
   items.push({tr(STR_BROWSE_FILES), Folder, HomeMenuAction::BrowseFiles});
+#if CROSSINK_APP_CAP_SITE_SURVEY
+  items.push({tr(STR_TOOLS), CompanionIcon, HomeMenuAction::Tools});
+#else
   items.push({tr(STR_CHECKLISTS), ChecklistIcon, HomeMenuAction::Checklists});
+#endif
   items.push({tr(STR_MENU_RECENT_BOOKS), Recent, HomeMenuAction::RecentBooks});
 
   if (hasOpdsServers) {
@@ -328,15 +325,6 @@ void appendHomeMenuItems(HomeMenuEntries& items, bool hasOpdsServers, bool hasRe
   }
 
   items.push({tr(STR_FILE_TRANSFER), Transfer, HomeMenuAction::FileTransfer});
-#if CROSSINK_APP_CAP_BLE_REMOTE
-  items.push({tr(STR_BLE_REMOTE), BluetoothIcon, HomeMenuAction::BluetoothRemote});
-#endif
-#if CROSSINK_APP_CAP_COMPANION
-  items.push({tr(STR_COMPANION), CompanionIcon, HomeMenuAction::Companion});
-#endif
-#if CROSSINK_APP_CAP_LARAPAPER
-  items.push({tr(STR_LARAPAPER), UIIcon::Image, HomeMenuAction::LaraPaper});
-#endif
   items.push({tr(STR_SETTINGS_TITLE), Settings, HomeMenuAction::Settings});
 }
 
@@ -352,7 +340,11 @@ HomeMenuEntries buildMinimalMenuItems(bool hasOpdsServers, bool hasReadingStats,
   if (pinnedBookLabel) {
     items.push({pinnedBookLabel, Book, HomeMenuAction::PinnedBook});
   }
+#if CROSSINK_APP_CAP_SITE_SURVEY
+  items.push({tr(STR_TOOLS), CompanionIcon, HomeMenuAction::Tools});
+#else
   items.push({tr(STR_CHECKLISTS), ChecklistIcon, HomeMenuAction::Checklists});
+#endif
   items.push({tr(STR_MENU_RECENT_BOOKS), Recent, HomeMenuAction::RecentBooks});
 
   if (hasOpdsServers) {
@@ -366,15 +358,6 @@ HomeMenuEntries buildMinimalMenuItems(bool hasOpdsServers, bool hasReadingStats,
   }
 
   items.push({tr(STR_FILE_TRANSFER), Transfer, HomeMenuAction::FileTransfer});
-#if CROSSINK_APP_CAP_BLE_REMOTE
-  items.push({tr(STR_BLE_REMOTE), BluetoothIcon, HomeMenuAction::BluetoothRemote});
-#endif
-#if CROSSINK_APP_CAP_COMPANION
-  items.push({tr(STR_COMPANION), CompanionIcon, HomeMenuAction::Companion});
-#endif
-#if CROSSINK_APP_CAP_LARAPAPER
-  items.push({tr(STR_LARAPAPER), UIIcon::Image, HomeMenuAction::LaraPaper});
-#endif
   return items;
 }
 
@@ -398,7 +381,12 @@ HomeMenuAction homeActionForInitialMenuItem(HomeMenuItem item) {
     case HomeMenuItem::FILE_BROWSER:
       return HomeMenuAction::BrowseFiles;
     case HomeMenuItem::CHECKLISTS:
+    case HomeMenuItem::TOOLS:
+#if CROSSINK_APP_CAP_SITE_SURVEY
+      return HomeMenuAction::Tools;
+#else
       return HomeMenuAction::Checklists;
+#endif
     case HomeMenuItem::RECENTS:
       return HomeMenuAction::RecentBooks;
     case HomeMenuItem::OPDS_BROWSER:
@@ -1110,6 +1098,12 @@ void HomeActivity::onEnter() {
     preRenderCarouselFrames(false);
   }
 
+#if CROSSINK_APP_CAP_SITE_SURVEY
+  if (initialMenuItem == HomeMenuItem::TOOLS) {
+    onToolsOpen();
+    return;
+  }
+#endif
   requestUpdate();
 }
 
@@ -1743,24 +1737,14 @@ void HomeActivity::loop() {
           case HomeMenuAction::BrowseFiles:
             onFileBrowserOpen();
             break;
+#if CROSSINK_APP_CAP_SITE_SURVEY
+          case HomeMenuAction::Tools:
+            onToolsOpen();
+#else
           case HomeMenuAction::Checklists:
             activityManager.goToChecklists();
-            break;
-#if CROSSINK_APP_CAP_LARAPAPER
-          case HomeMenuAction::LaraPaper:
-            onLaraPaperOpen();
-            break;
 #endif
-#if CROSSINK_APP_CAP_COMPANION
-          case HomeMenuAction::Companion:
-            onCompanionOpen();
             break;
-#endif
-#if CROSSINK_APP_CAP_BLE_REMOTE
-          case HomeMenuAction::BluetoothRemote:
-            onBluetoothRemoteOpen();
-            break;
-#endif
           case HomeMenuAction::RecentBooks:
             onRecentsOpen();
             break;
@@ -2006,24 +1990,14 @@ void HomeActivity::loop() {
       case HomeMenuAction::ContinueReading:
         onContinueReading();
         break;
+#if CROSSINK_APP_CAP_SITE_SURVEY
+      case HomeMenuAction::Tools:
+        onToolsOpen();
+#else
       case HomeMenuAction::Checklists:
         activityManager.goToChecklists();
-        break;
-#if CROSSINK_APP_CAP_LARAPAPER
-      case HomeMenuAction::LaraPaper:
-        onLaraPaperOpen();
-        break;
 #endif
-#if CROSSINK_APP_CAP_COMPANION
-      case HomeMenuAction::Companion:
-        onCompanionOpen();
         break;
-#endif
-#if CROSSINK_APP_CAP_BLE_REMOTE
-      case HomeMenuAction::BluetoothRemote:
-        onBluetoothRemoteOpen();
-        break;
-#endif
       case HomeMenuAction::PinnedBook:
         onPinnedBookOpen();
         break;
@@ -2607,13 +2581,14 @@ void HomeActivity::onSettingsOpen() { activityManager.goToSettings(); }
 
 void HomeActivity::onFileTransferOpen() { activityManager.goToFileTransfer(); }
 
-#if CROSSINK_APP_CAP_BLE_REMOTE
-void HomeActivity::onBluetoothRemoteOpen() {
-  // Pushed rather than replacing Home, so leaving the remote returns straight
-  // here. Entry is bonded-only; pairing a new host stays an explicit action in
-  // Settings > Bluetooth Remote.
-  startActivityForResult(std::make_unique<RemoteActivity>(renderer, mappedInput, false),
-                         [this](const ActivityResult&) { requestUpdate(); });
+#if CROSSINK_APP_CAP_SITE_SURVEY
+void HomeActivity::onToolsOpen() {
+  auto tools = makeUniqueNoThrow<ToolsActivity>(renderer, mappedInput);
+  if (!tools) {
+    LOG_ERR("HOME", "Tools activity allocation failed");
+    return;
+  }
+  startActivityForResult(std::move(tools), [this](const ActivityResult&) { requestUpdate(); });
 }
 #endif
 
@@ -2666,26 +2641,3 @@ void HomeActivity::onSavedItemsOpen() {
   startActivityForResult(std::make_unique<SavedItemsHomeActivity>(renderer, mappedInput),
                          [this](const ActivityResult&) { requestUpdate(); });
 }
-
-#if CROSSINK_APP_CAP_LARAPAPER
-void HomeActivity::onLaraPaperOpen() {
-  auto activity = makeUniqueNoThrow<LaraPaperActivity>(renderer, mappedInput);
-  if (!activity) {
-    LOG_ERR("HOME", "LaraPaper activity allocation failed");
-    return;
-  }
-  startActivityForResult(std::move(activity), [](const ActivityResult&) {});
-}
-#endif
-
-#if CROSSINK_APP_CAP_COMPANION
-void HomeActivity::onCompanionOpen() {
-  // ~10 KiB including bounded protocol buffers. Allocate only while this foreground screen exists.
-  auto activity = makeUniqueNoThrow<CompanionActivity>(renderer, mappedInput);
-  if (!activity) {
-    LOG_ERR("HOME", "Companion activity allocation failed");
-    return;
-  }
-  startActivityForResult(std::move(activity), [](const ActivityResult&) {});
-}
-#endif

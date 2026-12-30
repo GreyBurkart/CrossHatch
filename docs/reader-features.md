@@ -46,9 +46,9 @@ allocation. An SD write/read failure must show a page error, not a partial page.
 ## Markdown checklists
 
 Create a UTF-8 `.md` file in a text editor and copy it to SD using the existing
-web transfer or USB Drive. Open **Checklists** from Home to browse folders and
-`.md` files on SD, or open a checklist from Library. Files stay in their existing
-folders; no dedicated folder or import is required:
+web transfer or USB Drive. Open **Home → Tools → Checklists** on X4 Pro or
+**Home → Checklists** on other devices to browse folders and `.md` files on SD.
+You can also open a checklist from Library. Use any folder on your SD card.
 
 ```markdown
 # Preshow

@@ -1,7 +1,7 @@
 # Bluetooth Remote (X4 Pro)
 
-The Bluetooth Remote turns an Xteink X4 Pro into a small BLE HID control
-surface. In a foreground **Remote** activity the reader presents itself to a
+Open **Home → Tools → Bluetooth Remote** to use the Xteink X4 Pro as a BLE HID
+control surface. In this foreground activity the reader presents itself to a
 paired Mac, iPad, iPhone, or Windows PC as a keyboard and consumer-control
 device: one physical button press or touch target sends exactly one key or
 media action. Leaving the activity ends all Bluetooth behavior.

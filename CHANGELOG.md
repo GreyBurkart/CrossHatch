@@ -2,6 +2,8 @@
 
 ### Added
 
+- X4 Pro Tools menu groups Checklists, LaraPaper, Companion, Bluetooth Remote, and Site Survey. Site Survey compares nearby BLE advertisements and 2.4 GHz Wi-Fi networks at two spots with passive scans and on-screen results.
+
 - X4 Pro LaraPaper dashboard refreshes on open or tap. Long-press for settings, including optional 15, 30, or 60-minute refresh on USB power. The optional sleep screen uses the last successful image offline.
 
 - X4 Pro Companion Satellite: text-only 2×3, 4×3, 4×4, or 4×5 touch grids, configurable host/port and column origin, page navigation, paired press/release, and reconnect without replay. BLE Remote and reader/upload features remain available. See [docs/companion-satellite.md](docs/companion-satellite.md).

@@ -236,12 +236,23 @@ bool runSimulatorChecklistSmokeTestTick() {
       break;
     }
     case 24:
-      require(activityManager.isCurrentActivityNamed("Checklists"), "Home entry did not open Checklists");
+#if CROSSINK_APP_CAP_SITE_SURVEY
+      if (activityManager.isCurrentActivityNamed("Tools")) {
+        tap(Button::Confirm);
+        --step;
+        break;
+      }
+#endif
+      require(activityManager.isCurrentActivityNamed("Checklists"), "Menu entry did not open Checklists");
       capture("/phase3-checklists-root.bmp");
       tap(Button::Back);
       break;
     case 25:
+#if CROSSINK_APP_CAP_SITE_SURVEY
+      require(activityManager.isCurrentActivityNamed("Tools"), "Checklists root Back did not return to Tools");
+#else
       require(activityManager.isHomeActivity(), "Checklists root Back did not return Home");
+#endif
       activityManager.goToChecklists("/home-checklists");
       break;
     case 26:
@@ -290,7 +301,11 @@ bool runSimulatorChecklistSmokeTestTick() {
       tap(Button::Back);
       break;
     case 38:
+#if CROSSINK_APP_CAP_SITE_SURVEY
+      require(activityManager.isCurrentActivityNamed("Tools"), "Folder navigation did not return to Tools");
+#else
       require(activityManager.isHomeActivity(), "Folder navigation did not return Home");
+#endif
       activityManager.goHome(HomeMenuItem::SETTINGS_MENU);
       break;
     case 39:

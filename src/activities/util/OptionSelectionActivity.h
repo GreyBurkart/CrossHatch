@@ -11,16 +11,19 @@
 #include "activities/Activity.h"
 #include "util/ButtonNavigator.h"
 
-class OptionSelectionActivity final : public Activity {
+class OptionSelectionActivity : public Activity {
  public:
   OptionSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::string activityName,
-                          StrId titleId, std::vector<std::string> options, uint8_t selectedIndex,
-                          bool readerMode = false, bool showTouchHeaderBackButton = false);
+                          StrId titleId, std::vector<std::string> options, int selectedIndex, bool readerMode = false,
+                          bool showTouchHeaderBackButton = false);
 
   void onEnter() override;
   void loop() override;
   void render(RenderLock&&) override;
   bool allowPowerAsConfirmInReaderMode() const override { return readerMode_; }
+
+ protected:
+  virtual void onOptionSelected(uint8_t index);
 
  private:
   void cancel();

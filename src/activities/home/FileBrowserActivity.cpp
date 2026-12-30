@@ -1320,7 +1320,7 @@ void FileBrowserActivity::navigateBack() {
     }
     requestUpdate();
   } else if (mode == Mode::Checklists) {
-    onGoHome(HomeMenuItem::CHECKLISTS);
+    onGoHome(CROSSINK_APP_CAP_SITE_SURVEY ? HomeMenuItem::TOOLS : HomeMenuItem::CHECKLISTS);
   } else if (mode != Mode::Books) {
     ActivityResult result;
     result.isCancelled = true;
@@ -1547,10 +1547,15 @@ void FileBrowserActivity::render(RenderLock&&) {
   uiReady = true;
 
   const size_t visibleEntries = entryCount();
-  const auto backLabel =
-      (basepath == "/") ? ((mode == Mode::Books || mode == Mode::Checklists) ? mappedInput.withBackArrow(tr(STR_HOME))
-                                                                             : mappedInput.withBackArrow(tr(STR_BACK)))
-                        : mappedInput.withBackArrow(tr(STR_BACK));
+  const char* backDestination = tr(STR_BACK);
+  if (basepath == "/") {
+    if (mode == Mode::Books) {
+      backDestination = tr(STR_HOME);
+    } else if (mode == Mode::Checklists) {
+      backDestination = CROSSINK_APP_CAP_SITE_SURVEY ? tr(STR_TOOLS) : tr(STR_HOME);
+    }
+  }
+  const auto backLabel = mappedInput.withBackArrow(backDestination);
   // In PickFirmware mode, Confirm on a .bin returns the path to the caller (not "open"); show
   // STR_SELECT instead. Directories in the same picker still descend, so keep STR_OPEN there.
   const bool selectingFirmwareFile =

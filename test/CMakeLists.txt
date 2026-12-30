@@ -96,3 +96,4 @@ add_subdirectory(markdown_layout)
 add_subdirectory(ble_remote)
 
 add_subdirectory(companion)
+add_subdirectory(site_survey)

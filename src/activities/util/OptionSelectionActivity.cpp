@@ -32,7 +32,7 @@ Rect optionListRect(const GfxRenderer& renderer, const MappedInputManager& mappe
 
 OptionSelectionActivity::OptionSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
                                                  std::string activityName, const StrId titleId,
-                                                 std::vector<std::string> options, const uint8_t selectedIndex,
+                                                 std::vector<std::string> options, const int selectedIndex,
                                                  const bool readerMode, const bool showTouchHeaderBackButton)
     : Activity(std::move(activityName), renderer, mappedInput),
       titleId_(titleId),
@@ -50,7 +50,7 @@ void OptionSelectionActivity::onEnter() {
     cancel();
     return;
   }
-  if (currentIndex_ < 0 || currentIndex_ >= static_cast<int>(options_.size())) currentIndex_ = 0;
+  if (currentIndex_ < -1 || currentIndex_ >= static_cast<int>(options_.size())) currentIndex_ = 0;
   if (selectedIndex_ < 0 || selectedIndex_ >= static_cast<int>(options_.size())) selectedIndex_ = 0;
   topIndex_ = 0;
   visibleRows_ = 1;
@@ -116,8 +116,10 @@ void OptionSelectionActivity::cancel() {
   finish();
 }
 
-void OptionSelectionActivity::select() {
-  setResult(OptionSelectionResult{static_cast<uint8_t>(selectedIndex_)});
+void OptionSelectionActivity::select() { onOptionSelected(static_cast<uint8_t>(selectedIndex_)); }
+
+void OptionSelectionActivity::onOptionSelected(uint8_t index) {
+  setResult(OptionSelectionResult{index});
   finish();
 }
 
