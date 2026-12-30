@@ -491,6 +491,7 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   doc["screenInverted"] = screenInverted;
 #if CROSSINK_APP_CAP_LARAPAPER
   doc["laraPaperUrl"] = laraPaperUrl;
+  doc["laraPaperUsbMinutes"] = laraPaperUsbMinutes;
   doc["laraPaperToken_obf"] = obfuscation::obfuscateToBase64(laraPaperToken);
 #endif
 #if CROSSINK_APP_CAP_COMPANION
@@ -756,6 +757,8 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
     }
   }
 #if CROSSINK_APP_CAP_LARAPAPER
+  const int minutes = doc["laraPaperUsbMinutes"] | 0;
+  laraPaperUsbMinutes = minutes == 15 || minutes == 30 || minutes == 60 ? minutes : 0;
   const char* url = doc["laraPaperUrl"] | "";
   snprintf(laraPaperUrl, sizeof(laraPaperUrl), "%s", strlen(url) < sizeof(laraPaperUrl) ? url : "");
   const auto token =

@@ -87,6 +87,7 @@ class WifiSelectionActivity final : public Activity {
 
   // Whether to attempt auto-connect on entry
   const bool allowAutoConnect;
+  bool savedNetworksOnly = false;
 
   // Reader flows keep the reader orientation while WiFi is selected. Button
   // hint text needs the same inverted portrait treatment in that context.
@@ -160,6 +161,7 @@ class WifiSelectionActivity final : public Activity {
  public:
   explicit WifiSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, bool autoConnect = true,
                                  bool useReaderButtonHints = false);
+  void useSavedNetworksOnly() { savedNetworksOnly = true; }
   void onEnter() override;
   void onExit() override;
   void loop() override;

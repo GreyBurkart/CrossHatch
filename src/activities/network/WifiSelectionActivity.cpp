@@ -833,6 +833,12 @@ void WifiSelectionActivity::checkConnectionStatus() {
 }
 
 void WifiSelectionActivity::loop() {
+  // Unattended callers must return to their cached content when saved networks are unavailable.
+  if (savedNetworksOnly &&
+      (state == WifiSelectionState::NETWORK_LIST || state == WifiSelectionState::CONNECTION_FAILED)) {
+    onComplete(false);
+    return;
+  }
   if (TouchHeaderBackButton::wasTapped(mappedInput, renderer)) {
     switch (state) {
       case WifiSelectionState::SCANNING:

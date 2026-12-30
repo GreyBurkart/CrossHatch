@@ -642,6 +642,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
 #if CROSSINK_APP_CAP_LARAPAPER
   char laraPaperUrl[192] = {};
   char laraPaperToken[128] = {};
+  uint8_t laraPaperUsbMinutes = 0;
 #endif
 #if CROSSINK_APP_CAP_COMPANION
   char companionHost[96] = {};

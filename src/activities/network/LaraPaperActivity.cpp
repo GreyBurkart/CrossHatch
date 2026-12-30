@@ -1,9 +1,11 @@
 #include "LaraPaperActivity.h"
 
 #if CROSSINK_APP_CAP_LARAPAPER
+#include <HalGPIO.h>
 #include <Memory.h>
 #include <WiFi.h>
 
+#include <cstdio>
 #include <cstring>
 
 #include "WifiSelectionActivity.h"
@@ -20,6 +22,18 @@ namespace fui = freeink::ui;
 namespace {
 constexpr fui::ActionId ACTION_ROW = 1;
 constexpr unsigned long ERROR_DURATION_MS = 2200;
+
+bool usbConnected() {
+#ifdef SIMULATOR
+  return gpio.isUsbConnected();
+#else
+  return gpio.isUsbConnectedCached();
+#endif
+}
+
+bool configured() {
+  return larapaper::validServer(SETTINGS.laraPaperUrl) && larapaper::validToken(SETTINGS.laraPaperToken);
+}
 }  // namespace
 
 LaraPaperActivity::LaraPaperActivity(GfxRenderer& renderer, MappedInputManager& input)
@@ -37,7 +51,9 @@ void LaraPaperActivity::onEnter() {
   app.setScreen(
       [](UiApp::ScreenType& screen, void* user) { static_cast<LaraPaperActivity*>(user)->buildControls(screen); },
       this);
-  requestUpdate();
+  // Wait until the first loop to push the Wi-Fi activity. Returning from a child must not refresh again.
+  refreshOnOpen = configured();
+  if (!refreshOnOpen) requestUpdate();
 }
 
 void LaraPaperActivity::releaseWifi() {
@@ -89,8 +105,23 @@ void LaraPaperActivity::edit(bool token) {
   });
 }
 
-void LaraPaperActivity::connect() {
-  if (!larapaper::validServer(SETTINGS.laraPaperUrl) || !larapaper::validToken(SETTINGS.laraPaperToken)) {
+void LaraPaperActivity::cycleUsbInterval() {
+  const auto previous = SETTINGS.laraPaperUsbMinutes;
+  SETTINGS.laraPaperUsbMinutes = previous == 0 ? 15 : previous == 60 ? 0 : previous * 2;
+  if (!SETTINGS.saveToFile()) {
+    SETTINGS.laraPaperUsbMinutes = previous;
+    LOG_ERR("LARA", "Could not save USB interval");
+    message = tr(STR_LARAPAPER_SAVE_FAILED);
+  }
+  requestUpdate();
+}
+
+void LaraPaperActivity::connect(Trigger trigger) {
+  timerActive = false;
+  message = nullptr;
+  renderer.setOrientation(previousOrientation);
+  if (!configured()) {
+    view = View::Controls;
     message = tr(STR_LARAPAPER_SETUP);
     requestUpdate();
     return;
@@ -106,15 +137,17 @@ void LaraPaperActivity::connect() {
     requestUpdate();
     return;
   }
+  if (trigger != Trigger::Manual) picker->useSavedNetworksOnly();
   wifiOwned = true;
-  startActivityForResult(std::move(picker), [this](const ActivityResult& result) {
+  startActivityForResult(std::move(picker), [this, trigger](const ActivityResult& result) {
     RenderLock lock(*this);
     const auto* wifi = std::get_if<WifiResult>(&result.data);
-    if (!result.isCancelled && wifi && wifi->connected) {
+    const bool unplugged = trigger == Trigger::Periodic && !usbConnected();
+    if (!unplugged && !result.isCancelled && wifi && wifi->connected) {
       view = View::Downloading;
     } else {
       releaseWifi();
-      if (!result.isCancelled) message = tr(STR_LARAPAPER_FAILED);
+      if (!unplugged && (trigger != Trigger::Manual || !result.isCancelled)) message = tr(STR_LARAPAPER_FAILED);
     }
   });
 }
@@ -137,7 +170,10 @@ void LaraPaperActivity::activate(int row) {
   app.clearTapFlash();
   switch (row) {
     case Refresh:
-      connect();
+      connect(Trigger::Manual);
+      break;
+    case UsbInterval:
+      cycleUsbInterval();
       break;
     case Server:
     case Token:
@@ -163,14 +199,38 @@ void LaraPaperActivity::loop() {
     finish();
     return;
   }
+  if (refreshOnOpen) {
+    refreshOnOpen = false;
+    connect(Trigger::Open);
+    return;
+  }
   if (view == View::Image) {
     int x, y;
-    if (mappedInput.wasScreenTapped(x, y) || mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
+    if (mappedInput.wasScreenLongPress(x, y) || mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
+      timerActive = false;
       view = View::Controls;
       message = nullptr;
       selected = Refresh;
       requestUpdate();
-    } else if (message && millis() - failureTime >= ERROR_DURATION_MS) {
+      return;
+    }
+    if (mappedInput.wasScreenTapped(x, y)) {
+      connect(Trigger::Manual);
+      return;
+    }
+    // Start a full interval on image return or plug-in. Never replay missed ticks.
+    const unsigned long now = millis();
+    const auto minutes = SETTINGS.laraPaperUsbMinutes;
+    if (!minutes || !usbConnected()) {
+      timerActive = false;
+    } else if (!timerActive) {
+      timerStart = now;
+      timerActive = true;
+    } else if (now - timerStart >= minutes * 60000UL && !mappedInput.isScreenTouchHeld(x, y)) {
+      connect(Trigger::Periodic);
+      return;
+    }
+    if (message && now - failureTime >= ERROR_DURATION_MS) {
       message = nullptr;
       requestUpdate();
     }
@@ -202,6 +262,10 @@ void LaraPaperActivity::buildControls(UiApp::ScreenType& screen) {
   screen.setContentMargin({static_cast<int16_t>(header.y + header.height + metrics.verticalSpacing), 0,
                            static_cast<int16_t>(metrics.buttonHintsHeight), 0});
   rows[Refresh].label = tr(STR_DISPLAY_REFRESH);
+  rows[UsbInterval].label = tr(STR_LARAPAPER_USB_REFRESH);
+  const auto minutes = SETTINGS.laraPaperUsbMinutes;
+  snprintf(intervalLabel, sizeof(intervalLabel), tr(STR_SLEEP_TIMER_VALUE_FORMAT), static_cast<unsigned>(minutes));
+  rows[UsbInterval].value = minutes ? intervalLabel : tr(STR_OFF);
   rows[Server].label = tr(STR_LARAPAPER_URL);
   rows[Server].value = *SETTINGS.laraPaperUrl ? SETTINGS.laraPaperUrl : tr(STR_NOT_SET);
   rows[Token].label = tr(STR_LARAPAPER_TOKEN);
